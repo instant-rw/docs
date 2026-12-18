@@ -41,7 +41,7 @@ A deployment that is queued, building or deploying can be cancelled from its pag
 
 To go back to an earlier version, select **Roll back** on the live deployment's card, or run `instant rollback <deployment>`.
 
-A rollback builds that deployment's code again from source, with the app's **current** variables and size, and then moves your domains to it. Like any deployment, it only goes live once it's running.
+If that deployment is one of the app's last five, Instant starts it again as it was built, with no new build, and your app is back within seconds. A rollback to an older deployment builds its code again from source, with the app's **current** variables and size, so it takes as long as a normal build. Either way, a rollback goes live like any deployment: only once it's running, and without taking the app offline.
 
 For an app deployed from uploads, the uploaded code is kept for 30 days. Older uploads can't be rolled back to; deploy the code again instead.
 

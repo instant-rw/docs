@@ -4,7 +4,7 @@ description: "Create a managed PostgreSQL, MySQL or Redis database on Instant Cl
 keywords: ["database", "postgresql", "postgres", "mysql", "redis", "backups", "DATABASE_URL", "connection string"]
 ---
 
-Instant Cloud runs PostgreSQL, MySQL and Redis for you on the same private network as your apps. Create one, connect it to an app, and its connection string is in the app's variables. There's no server to set up.
+Instant Cloud runs PostgreSQL, MySQL and Redis for you on your organization's private network, next to your apps. Create one, connect it to an app, and its connection string is in the app's variables. There's no server to set up.
 
 ## Engines and versions
 
@@ -22,6 +22,9 @@ Instant Cloud runs PostgreSQL, MySQL and Redis for you on the same private netwo
   </Step>
   <Step title="Pick a size">
     Choose **Small** (0.25 vCPU, 512 MB memory, 1 GB disk), **Medium** (0.5 vCPU, 1 GB, 10 GB) or **Large** (1 vCPU, 2 GB, 20 GB), or set a custom size. Your plan sets the largest size available.
+  </Step>
+  <Step title="Choose a region (optional)">
+    A database runs in one region, the default unless you pick another. Apps in other regions of your organization can still connect to it. See [Private network](#private-network).
   </Step>
   <Step title="Connect apps (optional)">
     Select the apps that should use it. They get the connection string and redeploy once the database is ready.
@@ -46,18 +49,40 @@ Connecting writes the database's private connection string into the app's variab
 
 On the database's **Access** page, select **Connect app**, choose the app and, if you like, a different variable name. Keep **Redeploy now** on so the app picks it up straight away. With the CLI, run `instant db connect main --app my-app`.
 
-Traffic between your app and the database stays on Instant's private network.
+The connection string uses the database's private host name, which is its name followed by `.internal`, such as `main.internal`. Traffic between your app and the database stays on your organization's private network.
+
+## Private network
+
+Everything in your organization shares one private network, across all its regions. An app can reach a database in another region, and apps can call each other.
+
+- A database answers at `<name>.internal`. An app answers at `<app-slug>.internal`, on the port it listens on (`80` unless you set `PORT`). For example, an app can call `http://my-api.internal` to reach your `my-api` app.
+- A name only exists inside your organization. Other organizations can't resolve or reach it.
+- An app's name points at its running replicas, so it answers only while the app is running.
 
 ## Connect from your computer
 
-Every database also has a public address for tools like TablePlus, pgAdmin, `psql`, the `mysql` client or `redis-cli`. Find it on the **Access** page under **Public**, or print it with the CLI:
+You can reach a database from your computer in two ways. Every time someone reveals a password or connection string, it's recorded in the database's history.
+
+**Through the CLI.** `instant db shell` opens `psql`, `mysql` or `redis-cli` connected to the database, whether public access is on or off. It needs the client for your engine on your computer.
 
 ```sh
-instant db url main --public
-instant db shell main          # opens psql, mysql or redis-cli
+instant db shell main
 ```
 
-Public PostgreSQL connections require TLS. Every time someone reveals a password or connection string, it's recorded in the database's history.
+**Through a public address.** For tools such as TablePlus, pgAdmin or your own scripts, turn on public access. New databases start with it off, so nothing outside your organization can reach them until you choose.
+
+1. Open the database's **Access** page.
+2. Turn on **Public access**. The address appears after a few seconds.
+3. Copy the host, port, user and password into your tool, or print the connection string with the CLI.
+
+```sh
+instant db public main on
+instant db url main --public
+```
+
+Connections to the public address always use TLS, for every engine. Turn **Public access** off, or run `instant db public main off`, to close the address. Connections open through it drop at once, and your apps aren't affected. The **Data** page and `instant db shell` keep working with it off.
+
+While public access is off there is no public address: the **Access** page shows none, the `DATABASE_PUBLIC_*` values aren't set, and `instant db url --public` says so. After turning it on, check the **Access** page for the address.
 
 ## Browse and query data
 
@@ -67,17 +92,47 @@ The **Data** page lets you work with your data in the browser.
 - **Query** runs one SQL statement at a time. Statements that change data ask for confirmation first, and queries stop after 15 seconds.
 - For Redis, the page lists keys and lets you view, set and delete them.
 
-`instant db query main "SELECT count(*) FROM users"` runs a read-only query from the terminal.
+`instant db query main "SELECT count(*) FROM users"` runs a read-only query from the terminal. The page and the command work with public access on or off.
 
 ## Backups
 
-Backups are saved to one of your own [storage buckets](/data/storage), so you can download them like any other file.
+Instant backs up every database continuously, with nothing to set up and at no extra charge at launch. These backups are stored apart from your own buckets.
+
+You can restore a database to any moment inside your plan's restore window:
+
+| Plan | Restore window |
+| --- | --- |
+| Free | 1 day |
+| Hobby | 7 days |
+| Pro | 30 days |
+
+The database's **Backups** page has a **Backup status** card with the time of the last backup, the earliest and latest moments you can restore to, and the date of the **Last restore test**. Instant restores every database regularly to check that its backups work, and the card shows when the last test ran and whether it passed.
+
+To restore, choose a moment inside the window and restore into a new database, or replace the current data. Restoring is only possible in the dashboard. After you delete a database, its backups are kept for 7 days.
+
+Redis is backed up with a snapshot every 15 minutes, so for Redis you restore to the latest snapshot at or before the moment you choose.
+
+### Backups to your own bucket
+
+You can also save backups to one of your own [storage buckets](/data/storage), so you can download them like any other file.
 
 - **Daily backups** run at an hour you choose and are kept for 3, 7, 14, 30 or 90 days. Set them up on the database's **Backups** page with **Set up backups**. Scheduled backups need the Hobby or Pro plan.
 - **Back up now** takes a backup at any time while the database is running.
-- **Restore** a completed backup into a new database, or replace the current data. Restoring is only possible in the dashboard.
+- **Restore** a completed backup into a new database, or replace the current data.
 
-Backups count toward the bucket's storage.
+These backups count toward the bucket's storage.
+
+## Your database user
+
+You get a user that owns your database, not an administrator of the server. Instant keeps the administrator account for backups and monitoring.
+
+| Engine | What your user can do |
+| --- | --- |
+| PostgreSQL | Owns the database. Creates tables, roles and supported extensions. Isn't a superuser, so it can't run `COPY ... PROGRAM` or `ALTER SYSTEM`. |
+| MySQL | Has all privileges on its own schema. Doesn't have `SUPER` or `FILE`. |
+| Redis | Can run normal commands. Administrative and dangerous commands, such as `CONFIG`, are not available. |
+
+A PostgreSQL extension that isn't on the supported list needs a request to Instant.
 
 ## Stop, start and resize
 

@@ -163,7 +163,7 @@
       "get": {
         "operationId": "list_regions",
         "summary": "List regions",
-        "description": "Regions apps, databases and buckets can run in. Pass a region's `code` when creating one; leave it out for the default region.",
+        "description": "Regions apps, databases and buckets can run in. Pass a region's `code` when creating one; leave it out for the default region. Everything in an organization shares one private network across its regions.",
         "x-access": "read",
         "parameters": [],
         "responses": {
@@ -1730,7 +1730,7 @@
       "post": {
         "operationId": "rollback_app",
         "summary": "Roll back an app",
-        "description": "Deploys an earlier deployment's code again (its commit or its upload). Find one with list_deployments.",
+        "description": "Goes back to an earlier deployment. If its version is one of the app's last five, it goes live again within seconds with no build. Older ones are built again from source (their commit or upload). Find one with list_deployments.",
         "x-access": "write",
         "parameters": [
           {
@@ -2624,7 +2624,7 @@
       "post": {
         "operationId": "create_database",
         "summary": "Create a database",
-        "description": "Creates a PostgreSQL, MySQL or Redis database on Instant's private network. It starts as `creating` and is usually `running` within a minute; check with get_database. Pass `connect` to put its connection string into apps' variables (DATABASE_URL, or REDIS_URL for Redis) and redeploy them when it is ready.",
+        "description": "Creates a PostgreSQL, MySQL or Redis database on Instant's private network. It starts as `creating` and is usually `running` within a minute; check with get_database. Public access starts off: apps in your organization reach the database by name, and `instant db shell`, `query_database` and the dashboard's data page work without it. Turn it on with set_database_public_access for tools such as TablePlus. Pass `connect` to put its connection string into apps' variables (DATABASE_URL, or REDIS_URL for Redis) and redeploy them when it is ready.",
         "x-access": "write",
         "parameters": [],
         "requestBody": {
@@ -2680,6 +2680,7 @@
                     ]
                   },
                   "region": {
+                    "description": "Region code from list_regions. Leave out for the default region.",
                     "type": "string"
                   },
                   "connect": {
@@ -2764,7 +2765,7 @@
       "get": {
         "operationId": "get_database",
         "summary": "Get a database",
-        "description": "One database's status, engine, size and hosts. Connection strings come from get_database_credentials.",
+        "description": "One database's status, engine, size, hosts and whether public access is on. Connection strings come from get_database_credentials.",
         "x-access": "read",
         "parameters": [
           {
@@ -3101,7 +3102,7 @@
       "get": {
         "operationId": "get_database_credentials",
         "summary": "Get a database's connection strings",
-        "description": "The private connection string apps on Instant use (DATABASE_URL), the public one for tools on your computer (DATABASE_PUBLIC_URL), and the user and password. Needs full access; recorded in the audit log. Prefer connect_database to give an app its URL.",
+        "description": "The private connection string apps on Instant use (DATABASE_URL), and the user and password. While public access is on it also returns the public one for tools on your computer (DATABASE_PUBLIC_URL). Needs full access; recorded in the audit log. Prefer connect_database to give an app its URL.",
         "x-access": "write",
         "parameters": [
           {
@@ -3221,6 +3222,181 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "bad_request",
+                            "unauthorized",
+                            "payment_required",
+                            "forbidden",
+                            "plan_limit",
+                            "not_found",
+                            "conflict",
+                            "too_large",
+                            "rate_limited",
+                            "unavailable",
+                            "internal"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "dashboardUrl": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/databases/{database}/public-access": {
+      "post": {
+        "operationId": "set_database_public_access",
+        "summary": "Turn a database's public access on or off",
+        "description": "Public access is off for new databases. Turning it on gives the database an address reachable from the internet, and TLS is required to connect. Turning it off removes the address and closes connections made through it right away. Apps in your organization and `instant db shell` don't need it.",
+        "x-access": "write",
+        "parameters": [
+          {
+            "name": "database",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The database's name or id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "bad_request",
+                            "unauthorized",
+                            "payment_required",
+                            "forbidden",
+                            "plan_limit",
+                            "not_found",
+                            "conflict",
+                            "too_large",
+                            "rate_limited",
+                            "unavailable",
+                            "internal"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "dashboardUrl": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "true to give the database a public address, false to remove it"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/databases/{database}/tunnel": {
+      "post": {
+        "operationId": "open_database_tunnel",
+        "summary": "Open a connection to a database",
+        "description": "Returns a single-use `wss://` address that carries one connection to the database, whether public access is on or off. It is how `instant db shell` connects. Open a new one for each connection.",
+        "x-access": "write",
+        "parameters": [
+          {
+            "name": "database",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The database's name or id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3477,7 +3653,7 @@
       "get": {
         "operationId": "list_backups",
         "summary": "List a database's backups",
-        "description": "Backups of a database, newest first, with their size and state. Restoring one is done in the dashboard.",
+        "description": "Backups of a database, newest first, with their size and state. Instant also keeps a continuous backup of every database, so you can restore to any moment inside your plan's restore window (1 day on Starter, 7 on Hobby, 30 on Pro). Restoring is done in the dashboard.",
         "x-access": "read",
         "parameters": [
           {
@@ -3733,6 +3909,7 @@
                     "type": "boolean"
                   },
                   "region": {
+                    "description": "Region code from list_regions. Leave out for the default region.",
                     "type": "string"
                   },
                   "connect": {

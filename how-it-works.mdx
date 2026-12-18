@@ -19,7 +19,7 @@ Instant Cloud turns your source code into a running web app, and runs the databa
     One build of your code, from a specific commit or upload. Deployments stay in the app's history with their logs, so you can compare them and roll back.
   </Card>
   <Card title="Database" icon="database">
-    A managed PostgreSQL, MySQL or Redis server with backups and metrics. It runs on Instant's private network, next to your apps.
+    A managed PostgreSQL, MySQL or Redis server with continuous backup and metrics. It runs on your organization's private network, next to your apps.
   </Card>
   <Card title="Bucket" icon="bucket">
     S3-compatible object storage for uploads, media and exports. Use it with the AWS SDKs, the AWS CLI or any S3 tool.
@@ -52,7 +52,7 @@ If any stage fails, the live version is not touched. The deployment's log shows 
 
 ## Connecting apps to data
 
-Databases and buckets run on a private network shared with your apps. When you connect one to an app, Instant writes its connection details into the app's environment variables, such as `DATABASE_URL` or `S3_ENDPOINT`, and redeploys the app. Your code reads those variables; there is nothing to configure by hand.
+Databases and buckets run on a private network shared with your apps, and that network spans all your organization's regions. Apps and databases reach each other by name, such as `main.internal`, and no other organization can. When you connect one to an app, Instant writes its connection details into the app's environment variables, such as `DATABASE_URL` or `S3_ENDPOINT`, and redeploys the app. Your code reads those variables; there is nothing to configure by hand. See [Private network](/data/databases#private-network).
 
 ## Ways to work with Instant
 

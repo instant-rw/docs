@@ -5,7 +5,7 @@ description: "Every tool an AI agent can call on Instant Cloud, grouped by apps,
 
 An agent connected to Instant Cloud can call the tools below. Tools marked read work with both access levels; tools marked write need **Full access**. Each tool is also an [API](/api/overview) operation, and the tool name is its operation ID.
 
-An agent only acts in the organization you chose when you connected. Deleting apps, databases, buckets and domains, restoring backups, changing the plan, payments, and managing members or tokens are not available as tools.
+An agent only acts in the organization you chose when you connected. Deleting apps, databases, buckets and domains, restoring a backup or a database to an earlier moment, changing the plan, payments, and managing members or tokens are not available as tools.
 
 ## Account and organization
 
@@ -13,7 +13,7 @@ An agent only acts in the organization you chose when you connected. Deleting ap
 | --- | --- | --- |
 | `whoami` | The signed-in person, the organization this connection acts in, and whether it can make changes (access `write`) or only read (`read`). | read |
 | `list_organizations` | Organizations this connection can act in, with your role in each. | read |
-| `list_regions` | Regions apps, databases and buckets can run in. | read |
+| `list_regions` | Regions apps, databases and buckets can run in. An organization's private network spans all of them. | read |
 | `get_usage` | The organization's plan, credit balance and billing state. | read |
 
 ## Apps
@@ -37,7 +37,7 @@ An agent only acts in the organization you chose when you connected. Deleting ap
 | `list_deployments` | An app's deployments, newest first, with status, commit or upload, and why a failed one failed. | read |
 | `get_deployment` | One deployment's status and timing. | read |
 | `cancel_deployment` | Stops a deployment that is still queued, building or deploying. | write |
-| `rollback_app` | Deploys an earlier deployment's code again (its commit or its upload). | write |
+| `rollback_app` | Goes back to an earlier deployment. One of the app's last five goes live again within seconds with no build; older ones are built again from source. | write |
 | `get_build_logs` | The deployment's log: build output, then the app's output while it started. | read |
 | `get_build_fix` | For a failed deployment, what Instant recognised in the log (an out-of-date lockfile, a missing registry token, a missing variable, running out of memory…) and how to fix it. | read |
 | `get_runtime_logs` | What the running app printed, newest last, across all its instances. | read |
@@ -64,24 +64,25 @@ An agent only acts in the organization you chose when you connected. Deleting ap
 | Tool | What it does | Access |
 | --- | --- | --- |
 | `list_databases` | PostgreSQL, MySQL and Redis databases in the organization with their status and size. | read |
-| `get_database` | One database's status, engine, size and hosts. | read |
-| `create_database` | Creates a PostgreSQL, MySQL or Redis database on Instant's private network. | write |
+| `get_database` | One database's status, engine, size, hosts and whether public access is on. | read |
+| `create_database` | Creates a PostgreSQL, MySQL or Redis database on your organization's private network, with public access off. | write |
+| `set_database_public_access` | Turns a database's public address on or off. Turning it off closes connections made through it at once. | write |
 | `resize_database` | Changes a database's vCPUs, memory or disk. | write |
 | `start_database` | Starts a stopped database. | write |
 | `stop_database` | Stops a database: apps using it lose their connection until it is started again. | write |
 | `connect_database` | Writes the database's private connection string into an app's variables (DATABASE_URL by default, REDIS_URL for Redis) and redeploys the app unless `redeploy` is false. | write |
 | `query_database` | Runs one SELECT, SHOW, EXPLAIN or WITH … SELECT on a PostgreSQL or MySQL database and returns up to 200 rows. | read |
 | `get_database_metrics` | CPU, memory and disk use of a database over a window, with its size limits. | read |
-| `list_backups` | Backups of a database, newest first, with their size and state. | read |
+| `list_backups` | Backups of a database, newest first, with their size and state. Every database also has a continuous backup you can restore in the dashboard, inside your plan's restore window. | read |
 | `create_backup` | Starts a backup of a database. | write |
-| `get_database_credentials` | The private connection string apps on Instant use (DATABASE_URL), the public one for tools on your computer (DATABASE_PUBLIC_URL), and the user and password. | write |
+| `get_database_credentials` | The private connection string apps on Instant use (DATABASE_URL), and the user and password. While public access is on, also the public one for tools on your computer (DATABASE_PUBLIC_URL). | write |
 
 ## Storage buckets
 
 | Tool | What it does | Access |
 | --- | --- | --- |
 | `list_buckets` | S3-compatible object storage buckets in the organization, with their size and object count. | read |
-| `create_bucket` | Creates an S3-compatible bucket. | write |
+| `create_bucket` | Creates an S3-compatible bucket, in the default region or one you name. | write |
 | `connect_bucket` | Gives an app its own access key to a bucket and writes S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY into its variables, then redeploys it unless `redeploy` is false. | write |
 
 ## Notes
@@ -89,4 +90,5 @@ An agent only acts in the organization you chose when you connected. Deleting ap
 - `get_database_credentials` returns connection strings and the password, so it needs Full access and is recorded in the audit log. To give an app a database, an agent uses `connect_database`, which does not show the string.
 - `list_variables` hides secret values. Showing them needs Full access and is recorded in the audit log.
 - `query_database` runs one read-only statement in a read-only transaction and returns up to 200 rows.
+- Connecting to a database from your computer, as `instant db shell` does, is not a tool. Agents that can run commands use the CLI.
 - Uploading code from your computer and streaming live logs are not tools. Agents that can run commands use [`instant deploy`](/deploy/without-git) to upload, and `get_build_logs` or `get_runtime_logs` to read logs.
