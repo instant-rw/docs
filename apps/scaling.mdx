@@ -17,6 +17,8 @@ New apps start with 0.25 vCPU and 512 MB. Your plan sets the largest size you ca
 
 A size change applies on the next deployment. After saving, select **Redeploy** to apply it straight away.
 
+An app never uses more than the vCPU you choose, even when the machine it runs on has spare capacity. If your app is slow and its CPU chart sits at the limit, raise the size or add replicas.
+
 ## Replicas
 
 Add replicas with the **Replicas** control to share traffic across several copies of your app. Replica changes apply immediately, without a redeploy.
@@ -30,6 +32,10 @@ Add replicas with the **Replicas** control to share traffic across several copie
 Each replica is charged for its own vCPU and memory, and counts toward your plan's total.
 
 AI agents can change size and replicas with the [`scale_app` tool](/agents/tools#apps), and scripts with the [API](/api/overview).
+
+## Disk
+
+Files your app writes to its own disk are kept only while that replica runs, and each replica can write up to 2 GB. When the limit is reached, writes from that replica fail with a disk-full error. The app keeps running, and other apps aren't affected. Use a [database](/data/databases) or a [bucket](/data/storage) for anything you need to keep.
 
 ## Pause and resume
 
@@ -50,3 +56,5 @@ A paused app can't be deployed until you resume it.
 ## Regions
 
 You choose the region when you create an app. It can't be changed afterwards.
+
+Apps and databases in different regions of your organization can still reach each other over its [private network](/data/databases#private-network). A custom domain points at the region its app runs in; see [Domains](/deploy/domains#the-dns-records).

@@ -32,14 +32,14 @@ From the terminal, `instant domains add shop.example.com` prints the same record
 
 ### The DNS records
 
-Each domain needs two records: one that proves you own it, and one that sends its traffic to Instant.
+Each domain needs two records: one that proves you own it, and one that sends its traffic to the region your app runs in.
 
 | Domain | Records |
 | --- | --- |
-| Subdomain, such as `shop.example.com` or `www.example.com` | A `CNAME` record for `shop` pointing at Instant, and a `TXT` record named `_verify.shop` |
-| Root domain, such as `example.com` | `A` records for `@` pointing at Instant's addresses, and a `TXT` record named `_verify` |
+| Subdomain, such as `shop.example.com` or `www.example.com` | A `CNAME` record for `shop` pointing at your app's region, and a `TXT` record named `_verify.shop` |
+| Root domain, such as `example.com` | `A` records for `@` pointing at your app's region, and a `TXT` record named `_verify` |
 
-The exact values are shown in the dashboard. Each hostname is a separate domain, so to serve both `example.com` and `www.example.com`, add both.
+The exact values are shown in the dashboard. The target belongs to the region your app runs in, so copy it from that app's domain page and don't reuse another app's records if the apps run in different regions. Each hostname is a separate domain, so to serve both `example.com` and `www.example.com`, add both.
 
 <Tip>
   On Cloudflare, set the routing record to **DNS only** (grey cloud) until the domain is verified. Cloudflare's CNAME flattening also works for root domains.

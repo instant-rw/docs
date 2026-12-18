@@ -180,6 +180,8 @@
               "POST /databases/{database}/stop",
               "GET /databases/{database}/credentials",
               "POST /databases/{database}/connect",
+              "POST /databases/{database}/public-access",
+              "POST /databases/{database}/tunnel",
               "POST /databases/{database}/query",
               "GET /databases/{database}/metrics",
               "GET /databases/{database}/backups",

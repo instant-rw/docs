@@ -64,7 +64,7 @@ instant apps create docs-site --upload
 | --- | --- |
 | `instant deploy [path]` | Upload a directory (default `.`) and deploy it, then follow the build. |
 | `instant deployments [app]` | List an app's deployments. `-n, --limit <count>` sets how many (default 20). |
-| `instant rollback <deployment>` | Deploy an earlier deployment again. |
+| `instant rollback <deployment>` | Go back to an earlier deployment. Within the app's last five it takes seconds, with no build. |
 | `instant cancel <deployment>` | Cancel a deployment that is still running. |
 
 `instant deploy` flags:
@@ -120,15 +120,20 @@ instant env push .env.production
 | --- | --- |
 | `instant db` | List your databases. |
 | `instant db create <name>` | Create a database. `--engine` is required: `postgres`, `mysql` or `redis`. |
-| `instant db url <name>` | Print the private connection string. `--public` prints the address you can reach from your computer. |
+| `instant db url <name>` | Print the private connection string. `--public` prints the public address, which exists only while public access is on. |
+| `instant db public <name> [on\|off]` | Turn the database's public address on or off. Without `on` or `off`, show whether it is on. Turning it off closes open connections at once, so it asks first; `--yes` skips the question. |
 | `instant db connect <name>` | Write the connection string into an app's variables and redeploy it. |
 | `instant db query <name> <sql>` | Run a read-only SQL query on PostgreSQL or MySQL. |
-| `instant db shell <name>` | Open `psql`, `mysql` or `redis-cli` connected to the database. |
+| `instant db shell <name>` | Open `psql`, `mysql` or `redis-cli` connected to the database. It connects through Instant, so it works with public access on or off. |
 
 `instant db create` also takes `--db-version <version>`, `--region <code>` and `--connect <app>`. `instant db connect` takes `--variable <name>` (default `DATABASE_URL`, or `REDIS_URL` for Redis) and `--no-redeploy`.
 
+`instant db shell` needs the client for your engine on your computer (`psql`, `mysql` or `redis-cli`). If you installed the CLI with npm, it also needs Node.js 22 or newer; the install script's version has no such need.
+
 ```sh
 instant db create app-db --engine postgres --connect my-site
+instant db shell app-db
+instant db public app-db on
 psql "$(instant db url app-db --public)"
 ```
 
@@ -149,7 +154,7 @@ instant domains add www.example.com --app my-site
 | Command | Description |
 | --- | --- |
 | `instant buckets` | List your storage buckets. |
-| `instant buckets create <name>` | Create an S3-compatible bucket. Names use lowercase letters, digits and dashes, and are unique across Instant. `--public` lets anyone with the link read objects; `--connect <app>` gives an app access. |
+| `instant buckets create <name>` | Create an S3-compatible bucket. Names use lowercase letters, digits and dashes, and are unique across Instant. `--public` lets anyone with the link read objects; `--region <code>` chooses the region; `--connect <app>` gives an app access. |
 | `instant buckets connect <bucket>` | Give an app `S3_*` variables for the bucket, then redeploy it. |
 
 `instant buckets connect` takes `--permission` (`read` or `readwrite`, the default), `--prefix` (default `S3_`) and `--no-redeploy`.

@@ -11,6 +11,7 @@ Instant Cloud buckets store files such as user uploads, images and exports. They
 Open **Storage** and select **New bucket**.
 
 - **Name**: 3 to 63 lowercase letters, numbers and dashes. Bucket names are unique across all of Instant.
+- **Region**: optional. The bucket's files are stored in this region; the default region if you leave it out.
 - **Visibility**: **Private** (only keys and connected apps can read it) or **Public** (anyone with a link can read files).
 - **Storage limit**: optional. Uploads stop when the bucket reaches it. Your plan sets the largest limit.
 
@@ -18,6 +19,7 @@ Next, choose the apps that should use the bucket, or skip this step.
 
 ```sh
 instant buckets create my-uploads --connect my-app
+instant buckets create eu-files --region ams
 ```
 
 ## Connect a bucket to an app
